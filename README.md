@@ -1,34 +1,101 @@
 # zones
 
-An Electron application with React and TypeScript
+Фоновое Windows-приложение, которое создаёт полупрозрачные оверлеи для управления медиа с помощью мыши или тач-экрана. При наведении на **горячую зону** у верхнего края монитора выезжает **меню управления медиа**, а по кнопке открывается полноэкранная **экранная клавиатура** снизу. Рассчитано на использование с ТВ / тач-панелями и на мультимониторные конфигурации.
 
-## Recommended IDE Setup
+## Возможности
 
-- [VSCode](https://code.visualstudio.com/) + [ESLint](https://marketplace.visualstudio.com/items?itemName=dbaeumer.vscode-eslint) + [Prettier](https://marketplace.visualstudio.com/items?itemName=esbenp.prettier-vscode)
+- **Детект мониторов** — оверлеи создаются на каждом подключённом мониторе и корректно уничтожаются при отключении (`display-added` / `display-removed` / `display-metrics-changed`).
+- **Горячая зона** — тонкое click-through окно у верхнего края экрана; при наведении курсора выезжает меню. Позиция, ширина и высота настраиваются.
+- **Меню управления медиа** — плей/пауза, переключение треков (media-клавиши), слайдер мастер-громкости, кнопка открытия клавиатуры.
+- **Экранная клавиатура** — полноэкранная раскладка с крупными кнопками; ввод отправляется в активное фоновое приложение без перехвата фокуса.
+- **Настройки и трей** — иконка в трее (открыть настройки, включить/выключить оверлеи, выход); параметры сохраняются между запусками.
+- **Дизайн** — минимализм, скругления, полупрозрачные панели с acrylic-блюром, тёмная тема.
 
-## Project Setup
+## Скриншоты
 
-### Install
+### Меню управления медиа
 
-```bash
-$ npm install
+Выезжает при наведении на горячую зону: плей/пауза, переключение треков, слайдер громкости, кнопка открытия клавиатуры.
+
+![Меню управления медиа](docs/screenshots/media-menu.png)
+
+### Экранная клавиатура
+
+Полноэкранная раскладка с крупными кнопками; ввод отправляется в активное фоновое приложение без перехвата фокуса.
+
+![Полноэкранная клавиатура](docs/screenshots/keyboard-fullscreen.png)
+
+Поддержка модификаторов и комбинаций (Ctrl / Alt) — например `Ctrl + A` или `Alt + Z`:
+
+![Комбинация Ctrl + A](docs/screenshots/keyboard-combo-ctrl.png)
+
+Клавиатуру можно перевести в плавающий режим и перемещать / масштабировать по экрану:
+
+![Плавающая клавиатура](docs/screenshots/keyboard-floating.png)
+
+### Настройки
+
+Выбор монитора, размеры и позиция горячей зоны, высота клавиатуры — всё сохраняется между запусками.
+
+![Окно настроек](docs/screenshots/settings.png)
+
+## Стек
+
+- **Electron + React + TypeScript + Vite** (electron-vite), сборка через electron-builder
+- **UI:** Tailwind CSS + компоненты на Radix UI, иконки lucide-react
+- **Конфиг:** electron-store
+- **Ввод клавиш и медиа-клавиши:** `@nut-tree-fork/nut-js`, нативные вызовы через koffi
+- **Громкость:** `loudness` (мастер-громкость 0–100)
+- **Блюр:** `BrowserWindow` с acrylic `backgroundMaterial` (Windows 11)
+
+## Архитектура
+
+Несколько лёгких оверлей-окон вместо одного большого; менеджер окон в main-процессе создаёт и уничтожает их по событиям мониторов.
+
+- `HotZoneWindow` — горячая зона, по одной на монитор
+- `MenuWindow` — выезжающее меню управления медиа
+- `KeyboardWindow` — полноэкранная клавиатура (не перехватывает фокус)
+- `SettingsWindow` — окно настроек
+
+```
+src/
+├── main/                  # main-процесс Electron
+│   ├── windowManager.ts   # менеджер окон и подписка на события мониторов
+│   ├── windows/           # HotZone / Menu / Keyboard / Settings
+│   ├── services/          # config, media, volume, keyboard, unicode input
+│   └── ipc.ts
+├── preload/               # preload-скрипты (безопасный мост в renderer)
+└── renderer/              # React-приложения для каждого окна
+    └── src/{hotzone,menu,keyboard,settings}/
 ```
 
-### Development
+## Требования
+
+- Windows 11 (acrylic-блюр и media-клавиши рассчитаны на Windows)
+- Node.js 18+
+
+## Установка и запуск
 
 ```bash
-$ npm run dev
+# Установка зависимостей
+npm install
+
+# Запуск в режиме разработки
+npm run dev
+
+# Сборка Windows-инсталлятора
+npm run build:win
 ```
 
-### Build
+## Полезные команды
 
 ```bash
-# For windows
-$ npm run build:win
-
-# For macOS
-$ npm run build:mac
-
-# For Linux
-$ npm run build:linux
+npm run lint         # ESLint
+npm run format       # Prettier
+npm run typecheck    # проверка типов (node + web)
+npm run start        # предпросмотр собранной сборки
 ```
+
+## Рекомендуемое окружение
+
+[VSCode](https://code.visualstudio.com/) + [ESLint](https://marketplace.visualstudio.com/items?itemName=dbaeumer.vscode-eslint) + [Prettier](https://marketplace.visualstudio.com/items?itemName=esbenp.prettier-vscode)
